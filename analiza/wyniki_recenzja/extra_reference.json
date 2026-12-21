@@ -1,0 +1,12 @@
+{
+ "confusion": {
+  "vote_acc_BA": 0.5082797584258718,
+  "vote_bacc_BA": 0.47321254626923825,
+  "svm_bacc_BA": 0.47808299240210406,
+  "star_bacc_BA": 0.48168712254042473,
+  "vote_bacc_fracup": 0.5273972602739726,
+  "vote_acc_fracup": 0.636986301369863
+ },
+ "qubit_mae_sd_max": 0.00928413186107236,
+ "qubit_mae_sd_median": 0.002701147410715927
+}

@@ -1,0 +1,27 @@
+# Credentials: never commit IQM tokens
+token.env
+*.env
+**/*.env
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+**/.ipynb_checkpoints/
+*_checkpoint.pkl
+catboost_info/
+
+# OS / editor
+.DS_Store
+DS_Store*
+Thumbs.db
+.vscode/
+
+# Local revision material (manuscript under review, response letter, notes)
+Poprawki_recenzje/
+
+# Local archive / drafts / connection tests not part of the public repo
+Inne/
+Test_połaczenia/
+Zmiany_Algorytmu.md

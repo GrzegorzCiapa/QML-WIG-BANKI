@@ -1,0 +1,7 @@
+# Extra packages for running circuits on Odra 5 (IQM) or the local Aer simulator.
+# iqm-client 36.0.0 requires qiskit<2.2 and qiskit-aer<0.18.
+qiskit==2.1.2
+qiskit-aer==0.17.2
+iqm-client[qiskit]==36.0.0
+python-dotenv
+pylatexenc

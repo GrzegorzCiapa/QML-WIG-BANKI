@@ -1,0 +1,7 @@
+{
+    "total_samples": 615,
+    "lookback": 52,
+    "split_idx": 474,
+    "split_date": "2024-01-05",
+    "selection_fraction": 0.75
+}

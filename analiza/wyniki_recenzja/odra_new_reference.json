@@ -1,0 +1,19 @@
+{
+ "RunToRun_SD_15circuit": 0.015603514454541126,
+ "FeatureMAE_15circuit": 0.041177779023938405,
+ "PairwiseMAE_15circuit_runs": 0.01792805087916199,
+ "dAUC_star10_minus_0CZ": 0.02026105591272165,
+ "dAUC_star10_minus_0CZ_CI": [
+  -0.057198956617608036,
+  0.08390937019969275
+ ],
+ "dAUC_ideal_star_minus_ideal_0CZ": -0.005649717514124353,
+ "vote_agreement_star_vs_0CZ": 0.7328767123287672,
+ "FeatureMAE_0CZ_vs_ideal_star": 0.284789480322663,
+ "dAUC_star10_minus_STAR3B": 0.011299435028248594,
+ "dAUC_star10_minus_STAR3B_CI": [
+  -0.045784981802884,
+  0.05176839920646186
+ ],
+ "vote_agreement_star_vs_STAR3B": 0.7808219178082192
+}
