@@ -20,6 +20,9 @@ Thumbs.db
 
 # Local revision material (manuscript under review, response letter, notes)
 Poprawki_recenzje/
+/NOTATKI_DLA_AUTOROW.md
+/main_diff.pdf
+/response_to_reviewers.pdf
 
 # Local archive / drafts / connection tests not part of the public repo
 Inne/

@@ -352,11 +352,12 @@ for name, p in strat.items():
             erow.append(dict(Strategy=name, Mode=mode, Cost_bp=c, **m))
             if mode == "long/cash" and c == 10:
                 curves[name] = wv
-# mean over the single QPU runs (long/cash)
-for c in [0, 10]:
-    qe = [backtest(qpu_pr[r]["acc"], c)[0] for r in range(len(qpu_pr))]
-    erow.append(dict(Strategy="Odra 5 PQK (10-run mean)", Mode="long/cash", Cost_bp=c,
-                     **{k: np.mean([q[k] for q in qe]) for k in qe[0]}))
+# mean over the single QPU runs (long/cash and long/short)
+for mode in ["long/cash", "long/short"]:
+    for c in [0, 10]:
+        qe = [backtest(p["acc"] if mode == "long/cash" else 2 * p["acc"] - 1, c)[0] for p in qpu_pr]
+        erow.append(dict(Strategy="Odra 5 PQK (10-run mean)", Mode=mode, Cost_bp=c,
+                         **{k: np.mean([q[k] for q in qe]) for k in qe[0]}))
 E = pd.DataFrame(erow)
 E.to_csv(os.path.join(OUT, "table_economic.csv"), index=False)
 print(E.round(3).to_string())
