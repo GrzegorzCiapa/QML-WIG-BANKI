@@ -19,6 +19,7 @@ Outputs (folder ./wyniki_recenzja):
   table_horizon4.csv             - four-week horizon
   table_odra_new*.csv, odra_new_reference.json - Table 9, additional Odra 5 runs
   table_baselines_tuned.csv, table_baseline_tuning_grid.csv - baselines tuned on the selection period
+  table_weights.csv              - optimized vs uniform angular weights, validation and selection period
   summary.json, extra_reference.json - key numbers used in the manuscript
   fig_confusion, fig_roc_bands, fig_threshold_time, fig_equity, fig_shots, fig_gcq (.png/.pdf)
 
@@ -351,10 +352,11 @@ for name, p in strat.items():
             erow.append(dict(Strategy=name, Mode=mode, Cost_bp=c, **m))
             if mode == "long/cash" and c == 10:
                 curves[name] = wv
-# QPU per-run distribution (long/cash, 10 bp)
-qe = [backtest(qpu_pr[r]["acc"], 10)[0] for r in range(len(qpu_pr))]
-erow.append(dict(Strategy="Odra 5 PQK (10-run mean)", Mode="long/cash", Cost_bp=10,
-                 **{k: np.mean([q[k] for q in qe]) for k in qe[0]}))
+# mean over the single QPU runs (long/cash)
+for c in [0, 10]:
+    qe = [backtest(qpu_pr[r]["acc"], c)[0] for r in range(len(qpu_pr))]
+    erow.append(dict(Strategy="Odra 5 PQK (10-run mean)", Mode="long/cash", Cost_bp=c,
+                     **{k: np.mean([q[k] for q in qe]) for k in qe[0]}))
 E = pd.DataFrame(erow)
 E.to_csv(os.path.join(OUT, "table_economic.csv"), index=False)
 print(E.round(3).to_string())
@@ -856,5 +858,35 @@ QSD.to_csv(os.path.join(OUT, "table_qubit_mae_sd.csv"), index=False)
 print(QSD.round(4).to_string())
 with open(os.path.join(OUT, "extra_reference.json"), "w") as f:
     json.dump(dict(confusion=CMX, qubit_mae_sd_max=float(QSD.MAE_sd.max()), qubit_mae_sd_median=float(QSD.MAE_sd.median())), f, indent=1)
+
+# ================================================================== 12. effect of the angular weights (R2.10) and
+#                                                                      re-scoring of the selection period (R1.3, R2.7)
+print(">>> 12. Optimized vs uniform angular weights, analytical star circuit, validation protocol")
+
+
+def score_stats(F, y):
+    steps = np.arange(W, len(y))
+    sc, th, pr = [], [], []
+    for t in steps:
+        s = StandardScaler().fit(F[t - W:t])
+        m = SVC(kernel="rbf", C=5.0, gamma="scale").fit(s.transform(F[t - W:t]), y[t - W:t])
+        dtr = m.decision_function(s.transform(F[t - W:t]))
+        d = m.decision_function(s.transform(F[t:t + 1]))[0]
+        th.append(thr_select(dtr, y[t - W:t], "acc", SVM_GRID))
+        sc.append(d); pr.append(int(d > th[-1]))
+    sc, th, pr, yt = np.array(sc), np.array(th), np.array(pr), y[steps]
+    lo, hi = mbb_ci(roc_auc_score, sc, y=yt)
+    return dict(Weeks=len(yt), AUC=roc_auc_score(yt, sc), AUC_lo=lo, AUC_hi=hi, BalancedAcc=balanced_accuracy_score(yt, pr),
+                ScoreMean=sc.mean(), ScoreSD=sc.std(), ThresholdSD=th.std(), ThresholdMeanAbsChange=np.abs(np.diff(th)).mean())
+
+
+wrow = []
+for nm, ang in (("optimized weights", Xq), ("uniform weights (w = 1)", Xq / np.repeat(OPT_W, 2))):
+    Phi_all = pauli_features(ang)
+    wrow.append(dict(Weights=nm, Period="validation", **score_stats(Phi_all[val0:], yv)))
+    wrow.append(dict(Weights=nm, Period="selection", **score_stats(Phi_all[:val0], y_all[:val0])))
+WT = pd.DataFrame(wrow)
+WT.to_csv(os.path.join(OUT, "table_weights.csv"), index=False)
+print(WT.round(3).to_string())
 
 print(">>> done:", OUT)

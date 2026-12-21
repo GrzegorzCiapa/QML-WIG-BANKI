@@ -137,6 +137,7 @@ QUICK=1 python revision_analyses.py   # quick check with fewer bootstrap resampl
 | Baselines tuned on the selection period (Section 7.3.1) | `table_baselines_tuned.csv`, `table_baseline_tuning_grid.csv` |
 | Figures 6 and 7: confusion matrices, ROC curves with bands | `fig_confusion.png`, `fig_roc_bands.png` |
 | Table 5 and Figure 8: threshold rules and threshold stability | `table_threshold.csv`, `table_threshold_stability.csv`, `fig_threshold_time.png` |
+| Sections 7.2 and 7.3.2: optimized vs uniform weights, selection period scored with the validation protocol | `table_weights.csv` |
 | Table 6 and Figure 9: economic evaluation (costs of 0 and 10 bp) | `table_economic.csv`, `fig_equity.png` |
 | Table 7: per-qubit hardware error, shot noise versus systematic error | `table_qubit_mae.csv`, `table_qubit_mae_sd.csv`, `table_noise_decomp.csv` |
 | Table 8 and Figure 10: number of shots | `table_shots.csv`, `fig_shots.png` |
@@ -185,7 +186,7 @@ The paper describes how the architecture evolved (Models 1–5), how the hub and
 | `big_bank_5)XGBoost` | Model 5 | tree ensembles on the Pauli features, including spherical coordinates |
 | `big_bank_6)GPC` | – | Gaussian process classifier and voting ensembles (exploratory, not reported) |
 | `big_bank_7)Minipoprawki_Do_Topologii` | – | star-topology refinements: error handling, probability outputs, alternative hub qubits (exploratory) |
-| `big_bank_8)Hub+Wagi(na zbiorze tylko testowym)` | Model 6 | hub selection on the selection period: ranking of all 600 hub and feature assignments (Table 3) |
+| `big_bank_8)Hub+Wagi(na zbiorze tylko testowym)` | Model 6 | hub and pairing selection on the selection period: ranking of all 600 configurations (5 hubs × 120 bank–macro pairings, Table 3) |
 | `big_bank_9)Iteracja10nowewagi` | Model 7 | final pipeline: 10 hardware runs on the validation period, per-week predictions, statistical tests |
 | `big_bank_10)Zmiana_zbiorów` | – | the same pipeline with an alternative split at week 474 (2024-01-05); exploratory, not reported |
 | `Poprawki_do_pubikacji` | – | metrics and figures of the originally submitted version, superseded by `analiza/` |
