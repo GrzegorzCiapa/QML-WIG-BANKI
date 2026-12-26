@@ -86,7 +86,8 @@ With 10 basis points per position change, no long/cash strategy reaches the Shar
 ├── analiza/                     analyses of the revised manuscript
 │   ├── revision_analyses.py     reproduces Tables 4–9 and Figures 6–11
 │   ├── model6_weights.py        reproduces the weight optimization of Model 6 (Section 7.2)
-│   ├── data/                    inputs: weekly dataset, daily P/BV series, QPU features, raw counts
+│   ├── design_choices.py        reproduces Table 10 (circuits, depths and classifiers under one protocol)
+│   ├── data/                    inputs: weekly dataset, weekly benchmark, QPU features, raw counts
 │   └── wyniki_recenzja/         outputs: CSV tables, figures (PNG/PDF), summary.json
 ├── odra/                        hardware experiments added in the revision
 │   ├── odra_revision_runs.py    0-CZ ablation and three-setting readout on Odra 5
@@ -107,13 +108,16 @@ Folder names are in Polish: *analiza* = analysis, *odra* = Odra 5 runs, *obwody*
 | File | Content |
 | --- | --- |
 | `analiza/data/dataset_final.csv` | 615 weekly rows: 5 normalized P/BV ratios, WIBOR 3M, 10-year yield, EUR/PLN, WIG20, WIG20 volatility, target |
-| `analiza/data/{pko,peo,san,ing,mbk}_pb_d.csv` | daily P/BV series used to build the synthetic benchmark |
+| `analiza/data/benchmark_weekly.csv` | synthetic bank-sector benchmark: last value of each week ending on Friday, 2014-12-05 to 2026-09-18. It compounds the equal-weighted daily % changes of the five P/BV series, starting from 1000 on the first common session (Eq. 1 in the paper). Two weeks without a common session (2015-08-07, 2018-04-13) are empty |
 | `analiza/data/split_config.json` | split index (417) and date (2022-12-02) |
 | `analiza/data/qpu_phi_VALIDATION_run_*_hub3_*.csv` | 10 main hardware runs: 198 validation weeks × 15 Pauli expectation values (15-circuit readout) |
 | `analiza/data/qpu_phi_0CZ_run_*.csv`, `qpu_phi_STAR3B_run_*.csv` | additional hardware runs, 3 each: 0-CZ circuit and star circuit with three-setting readout |
+| `analiza/data/qpu_phi_exploration_*.csv` | hardware runs of the exploration phase (September 2026, 4000 shots, earlier feature pairing): ring circuit (615 weeks) and star circuit with hub q0, q1 and q4 (563 weeks each) |
 | `analiza/data/counts_{0CZ,STAR3B}_run_*.json` | raw measurement counts of the additional runs: 594 circuits per run, ordered week by week as X, Y, Z settings; bitstrings in Qiskit order (qubit 0 is the rightmost bit) |
 
-Columns of every `qpu_phi_*.csv` file: 0–4 = ⟨X⟩ of qubits q0–q4, 5–9 = ⟨Y⟩, 10–14 = ⟨Z⟩. The raw daily series come from [stooq.pl](https://stooq.pl) and are subject to its terms of use.
+Columns of every `qpu_phi_*.csv` file: 0–4 = ⟨X⟩ of qubits q0–q4, 5–9 = ⟨Y⟩, 10–14 = ⟨Z⟩.
+
+The raw daily series (P/BV of the five banks, WIG20, EUR/PLN, WIBOR 3M) and the 10-year bond yields are not included: they come from [stooq.pl](https://stooq.pl) and are subject to its terms of service regarding redistribution. The analyses in `analiza/` do not need them.
 
 ## Reproducing the results
 
@@ -146,6 +150,7 @@ QUICK=1 python revision_analyses.py   # quick check with fewer bootstrap resampl
 | Figure 11: geometric difference g_CQ | `table_gcq.csv`, `table_gcq_per_window.csv`, `fig_gcq.png` |
 | Section 7.3.8: four-week horizon | `table_horizon4.csv` |
 | Table 9: additional Odra 5 runs | `table_odra_new.csv`, `table_odra_new_summary.csv`, `table_odra_new_qubit_mae.csv`, `odra_new_reference.json` |
+| Table 10 and Section 7.3.10: design choices of the exploration phase, retained signal amplitude per circuit (run `python design_choices.py`, about 3 minutes) | `table_design_choices.csv`, `table_hardware_amplitude.csv` |
 
 All models use the same 52-week walk-forward windows, standardization inside each window and a decision threshold chosen on each training window. Random seeds are fixed (42). When a strongly L1-penalized logistic regression sets every coefficient to zero in a window, the exact prediction of that window (its share of up weeks) is used instead of the solver's approximate intercept, so the results do not depend on solver noise. Results can still differ in the fourth decimal between library versions; `requirements.txt` lists the versions used for the paper.
 
@@ -177,12 +182,12 @@ The 10 main runs were produced by `Projekt/big_bank_9)Iteracja10nowewagi/big-ban
 
 ## Development history (`Projekt/`)
 
-The paper describes how the architecture evolved (Models 1–5), how the hub and weights were selected (Model 6) and the final hardware validation (Model 7). The folders below keep that history; they are not needed to reproduce the reported results. Early iterations explored architectural choices on the full data set, which is why the final evaluation uses a strict selection–validation split (see the discussion of residual selection bias in Section 7.2 of the paper).
+The paper describes how the architecture evolved (Models 1–5), how the hub and weights were selected (Model 6) and the final hardware validation (Model 7). The folders below keep that history; they are not needed to reproduce the reported results. Early iterations explored architectural choices on the full data set, which is why the final evaluation uses a strict selection–validation split (see the discussion of residual selection bias in Section 7.2 of the paper). Section 7.3.10 and `analiza/design_choices.py` re-evaluate these choices under one protocol.
 
 | Folder | Paper | Content |
 | --- | --- | --- |
-| `big_bank_1)` | Model 1 | data preparation from the raw daily series (`Dane/`), synthetic benchmark, first PQK prototype with ring entanglement |
-| `big_bank_2)Hiperparametry` | Model 2 | hyperparameter tuning inside each rolling window (overfits; rejected) |
+| `big_bank_1)` | Model 1 | data preparation, synthetic benchmark, first PQK prototype with ring entanglement. The raw series are not included, so the data-preparation cells of the notebook need the files from stooq.pl; `Dane/` holds the processed data |
+| `big_bank_2)Hiperparametry` | Model 2 | hyperparameter tuning inside each rolling window (104 weeks; no gain, rejected) |
 | `big_bank_3)Warstwy` | Model 3 | data re-uploading depth, L = 1–3 layers |
 | `big_bank_4)TopologiaGwiazdy` | Model 4 | entangling layer matched to the native star topology |
 | `big_bank_5)XGBoost` | Model 5 | tree ensembles on the Pauli features, including spherical coordinates |

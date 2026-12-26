@@ -1,8 +1,8 @@
 """
 Revision analyses for manuscript ai-4680325 (PQK on Odra 5).
 
-Inputs (folder ./data): dataset_final.csv, the daily P/BV files used to build the synthetic
-benchmark, the 10 QPU feature files of the main runs (qpu_phi_VALIDATION_run_*) and the
+Inputs (folder ./data): dataset_final.csv, benchmark_weekly.csv (weekly values of the synthetic
+benchmark), the 10 QPU feature files of the main runs (qpu_phi_VALIDATION_run_*) and the
 additional Odra 5 runs of December 2026 (qpu_phi_0CZ_run_*, qpu_phi_STAR3B_run_*).
 
 Outputs (folder ./wyniki_recenzja):
@@ -64,14 +64,9 @@ df = pd.read_csv(os.path.join(DATA, "dataset_final.csv"), index_col=0, parse_dat
 X_raw = df[FEATURES_MAP].values
 y_raw = df["target_y"].astype(int).values
 
-# synthetic benchmark (exactly as in big-bank_1: equal-weighted daily % changes of the five P/BV series)
-ser = []
-for b in ["pko", "peo", "san", "ing", "mbk"]:
-    s = pd.read_csv(os.path.join(DATA, f"{b}_pb_d.csv"), parse_dates=["Data"]).set_index("Data")["Zamkniecie"]
-    ser.append(s)
-daily = pd.concat(ser, axis=1, join="inner")
-bench = (1 + daily.pct_change().mean(axis=1).fillna(0)).cumprod() * 1000.0
-bench_w = bench.resample("W-FRI").last()
+# synthetic benchmark, last value of each week ending on Friday (empty in the two weeks without a common session);
+# built in big-bank_1 from the equal-weighted daily % changes of the five P/BV series (raw data not redistributed)
+bench_w = pd.read_csv(os.path.join(DATA, "benchmark_weekly.csv"), index_col=0, parse_dates=True)["benchmark"]
 fwd_ret_all = (bench_w.shift(-1) / bench_w - 1).reindex(df.index).values  # r_{t->t+1}
 fwd4_all = (bench_w.shift(-4) / bench_w - 1).reindex(df.index).values
 
@@ -94,11 +89,20 @@ NV = len(yv)
 STEPS = np.arange(W, NV)
 
 
+def drop_rounding_noise(feats):
+    """Set values that are zero up to floating-point error (about 1e-16) to zero.
+
+    Without this step the in-window standardization would amplify such noise when a feature is constant in a
+    window (e.g. <Y> of the hub while WIBOR 3M does not change, which happens only in the selection period).
+    """
+    return np.round(feats, 12) + 0.0
+
+
 def pauli_features(ang, entangle=True):
     by, az = ang[:, 0::2], ang[:, 1::2]
     a, b, c = np.sin(by) * np.cos(az), np.sin(by) * np.sin(az), np.cos(by)
     if not entangle:
-        return np.hstack([a, b, c])
+        return drop_rounding_noise(np.hstack([a, b, c]))
     P = np.zeros((len(ang), 15))
     per = [q for q in range(5) if q != HUB]
     prodx = np.prod(a[:, per], axis=1)
@@ -107,7 +111,7 @@ def pauli_features(ang, entangle=True):
             P[:, q], P[:, 5 + q], P[:, 10 + q] = a[:, q] * prodx, b[:, q] * prodx, c[:, q]
         else:
             P[:, q], P[:, 5 + q], P[:, 10 + q] = a[:, q], b[:, q] * c[:, HUB], c[:, q] * c[:, HUB]
-    return P
+    return drop_rounding_noise(P)
 
 
 Phi_star = pauli_features(Xq)[val0:]
