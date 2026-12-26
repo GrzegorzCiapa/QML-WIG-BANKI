@@ -53,7 +53,7 @@ The hub qubit coincides with the central qubit of the Odra 5 star topology, so t
 - 615 weekly observations (Friday close) from 2014-12-05 to 2026-09-11.
 - Target: 1 if the synthetic bank-sector index rises over the next week, 0 otherwise. The index is an equal-weighted average of the daily percentage changes of the five P/BV series, rebalanced daily, base 1000, without dividends (Eq. 1 of the paper).
 - P/BV ratios are normalized with a causal expanding median; the volatility feature is the 20-day annualized realized volatility of WIG20.
-- Chronological split at week 417 (2022-12-02). The earlier **selection period** was used only to choose the hub qubit and the qubit weights. The **validation period** has 198 weeks; with a 52-week rolling training window this gives 146 out-of-sample test weeks (2023-12-01 to 2026-09-11, 87 of them up).
+- Chronological split at week 417 (2022-12-02). The earlier **selection period** was used only to choose the hub qubit, the bank–macro pairing and the qubit weights. The **validation period** has 198 weeks; with a 52-week rolling training window this gives 146 out-of-sample test weeks (2023-12-01 to 2026-09-11, 87 of them up).
 - Hardware: 10 runs in September 2026 (15 circuits per week, 2970 circuits per run, 4000 shots). In December 2026, two additional experiments with 3 runs each (594 circuits per run): the circuit without entanglement (0-CZ) and the star circuit with three-setting readout.
 
 ## Results
