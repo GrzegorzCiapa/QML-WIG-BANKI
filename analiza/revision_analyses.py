@@ -454,22 +454,23 @@ for t in STEPS:
                      g_star=gcq(Kc, kern(Phi_star[t - W:t])),
                      g_0cz=gcq(Kc, kern(Phi_0cz[t - W:t])),
                      g_qpu=gcq(Kc, kern(QPU[0][t - W:t])),
-                     g_star_lam1e2=gcq(Kc, kern(Phi_star[t - W:t]), lam=1e-2)))
-G = pd.DataFrame(grow)
+                     g_star_lam1e2=gcq(Kc, kern(Phi_star[t - W:t]), lam=1e-2),
+                     **{f"g_qpu_run{r + 1}": gcq(Kc, kern(QPU[r][t - W:t])) for r in range(1, QPU.shape[0])}))
+G = pd.DataFrame(grow)  # g_qpu = run 1 (the run shown in fig_gcq), g_qpu_run2, ... = the other runs
 G.to_csv(os.path.join(OUT, "table_gcq_per_window.csv"), index=False)
-Gs = G[["g_star", "g_0cz", "g_qpu", "g_star_lam1e2"]].describe(percentiles=[.25, .5, .75]).T
+Gs = G.drop(columns=["t", "date"]).describe(percentiles=[.25, .5, .75]).T
 Gs.to_csv(os.path.join(OUT, "table_gcq.csv"))
 print(Gs.round(3).to_string(), "\n    sqrt(N) =", np.sqrt(W))
 
 # ================================================================== 7. 4-week horizon
-print(">>> 7. Four-week horizon (labels I(P_{t+4} > P_t); training window ends 4 weeks before t)")
+print(">>> 7. Four-week horizon (labels I(P_{t+4} > P_t); last training sample is week t-5)")
 y4 = (r4v > 0).astype(int)
 ok = ~np.isnan(r4v)
-GAP = 3  # label of sample t-4 is realised at t; window [t-52-3, t-3) holds samples whose 4-week label is known
+GAP = 3  # training samples t-56, ..., t-5: the 4-week label of the last one is realised in week t-1
 steps4 = STEPS[ok[STEPS] & (STEPS >= W + GAP + 1)]
 h_rows = []
-for name, F in [("Classical SVM", Xc), ("Ideal PQK (star, 4 CZ)", Phi_star), ("Ideal PQK (0-CZ, product)", Phi_0cz),
-                ("Odra 5 PQK (run 1)", QPU[0])]:
+for name, F in [("Classical SVM", Xc), ("Ideal PQK (star, 4 CZ)", Phi_star), ("Ideal PQK (0-CZ, product)", Phi_0cz)] + \
+               [(f"Odra 5 PQK (run {r + 1})", QPU[r]) for r in range(QPU.shape[0])]:
     sc, pr = [], []
     for t in steps4:
         lo, hi = t - W - GAP - 1, t - GAP - 1
@@ -485,6 +486,11 @@ for name, F in [("Classical SVM", Xc), ("Ideal PQK (star, 4 CZ)", Phi_star), ("I
     row["AUC_lo"], row["AUC_hi"] = mbb_ci(roc_auc_score, sc, y=yy)
     h_rows.append(row)
 H = pd.DataFrame(h_rows)
+runs = H[H.Model.str.startswith("Odra 5")]
+mets = ["Accuracy", "AUC", "BalancedAcc", "MCC"]
+base = dict(N=len(yy), UpShare=yy.mean())
+H = pd.concat([H, pd.DataFrame([dict(Model="Odra 5 PQK (mean of the runs)", **base, **runs[mets].mean()),
+                                dict(Model="Odra 5 PQK (SD of the runs)", **base, **runs[mets].std(ddof=1))])], ignore_index=True)
 H.to_csv(os.path.join(OUT, "table_horizon4.csv"), index=False)
 print(H.round(3).to_string())
 
